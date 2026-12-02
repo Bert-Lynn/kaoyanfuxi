@@ -177,7 +177,34 @@ function generateNovember(date,c,seq){
  }
  return out
 }
-export function generate(date,c,seq=null){const out=[];if(!validDate(date)||date<c.start)return out;if(isNovemberPlanDate(date))return generateNovember(date,c,seq);const n=Math.max(0,daysBetween(date,c.start));
+
+const DEC_SPRINT_START='2026-12-02';
+const DEC_SPRINT_END='2026-12-12';
+function isDecemberSprintDate(date){return date>=DEC_SPRINT_START&&date<=DEC_SPRINT_END}
+function generateDecemberSprint(date){
+ const out=[];
+ const add=(id,subject,title,detail,dur,flowOrder,flowPeriod,pri='normal')=>out.push({
+  id:date+'-dec-'+id,date,subject,title,detail,dur,done:false,pri,
+  flow:{order:flowOrder,period:flowPeriod}
+ });
+ add('pol-big-am','pol','政治大题 20min','开始学习之前先背政治大题',20,1,'早上','high');
+ add('west-crazy','west','全西综 · 狂背 / 个别章节','上午集中完成，全西综为主，个别章节强化',180,2,'早上','high');
+ add('eng-words','eng','英语单词 15min','中午单词任务',15,3,'中午');
+ add('pol-big-noon','pol','政治大题 20min','中午第二轮政治大题',20,4,'中午');
+ add('nap','misc','午睡 20min','按计划休息 20 分钟',20,5,'中午');
+ add('eng-essay-mem','eng','背英语作文 20min','英语作文背诵',20,6,'中午');
+ add('pol-choice-mem','pol','政治选择题背诵 20min','政治选择题知识点背诵',20,7,'中午');
+ add('west-paper','west','做西综卷子 2h + 改','先完成 2h 卷子，再按计划改题',120,8,'中午','high');
+ add('eng-practice','eng','英语阅读 / 完形 / 新题型 + 订正','练习 30min，订正 30min',60,9,'中午','high');
+ add('pol-class','pol','政治课 30min','12/2–12/12 每日政治课',30,10,'中午');
+ add('pol-big-evening','pol','政治大题 20min','晚饭回来后第三轮政治大题',20,11,'晚饭后','high');
+ add('eng-writing','eng','写大小作文 + 改正 1h','完成大作文、小作文写作并改正',60,12,'晚饭后','high');
+ add('pol-choice','pol','政治选择题','未指定固定时长，按当天进度完成',0,13,'晚饭后');
+ add('west-correct','west','西综卷子订正 1h','晚上集中订正当天西综卷子',60,14,'晚饭后','high');
+ add('west-errors','west','西综错题 30min','回去后整理西综错题',30,15,'回去');
+ return out
+}
+export function generate(date,c,seq=null){const out=[];if(!validDate(date)||date<c.start)return out;if(isDecemberSprintDate(date))return generateDecemberSprint(date);if(isNovemberPlanDate(date))return generateNovember(date,c,seq);const n=Math.max(0,daysBetween(date,c.start));
  const add=(id,subject,title,detail,dur=0,extra={})=>out.push({id:date+'-'+id,date,subject,title,detail,dur,done:false,pri:'normal',...extra});
  const cycle=(anchor,years)=>{const d=daysBetween(date,anchor);return d<0?{year:null,phase:0}:{year:years[Math.floor(d/4)],phase:d%4}};
  const x=cycle(c.xzAnchor,[2019,2018,2017,2016]);
@@ -258,10 +285,27 @@ function reconcileNovember(saved,planned,date){
  for(const p of planned)if(!ids.has(p.id)&&!novEquivalentDone(out,p)){out.push(p);ids.add(p.id)}
  return out
 }
+
+const OLD_AUTO_DEC_SUFFIXES=['-redbook','-words-review','-essay','-en-paper','-hulusi','-med-questions','-bio-maps','-bio-notes','-anki','-anki-review','-politics','-xz-paper','-xz-correct','-xz-class'];
+function isOldAutoDecTask(t,date){return OLD_AUTO_DEC_SUFFIXES.some(s=>t.id===date+s)}
+function isDecManagedTask(t,date){return t.id.startsWith(date+'-dec-')}
+function reconcileDecemberSprint(saved,planned,date){
+ const wantedIds=new Set(planned.map(t=>t.id));
+ const out=saved.filter(t=>{
+  if(t.done)return true;
+  if(isDecManagedTask(t,date))return wantedIds.has(t.id);
+  if(isOldAutoDecTask(t,date))return false;
+  return true
+ });
+ const ids=new Set(out.map(t=>t.id));
+ for(const p of planned)if(!ids.has(p.id)){out.push(p);ids.add(p.id)}
+ return out
+}
 export function tasksFor(store,date){
  const c=cfg(store),planned=generate(date,c,sequentialState(store,date,c));
  if(!store.get('day',date))return planned;
  let saved=store.all('task').filter(t=>t.date===date);
+ if(isDecemberSprintDate(date))return reconcileDecemberSprint(saved,planned,date);
  if(isNovemberPlanDate(date))return reconcileNovember(saved,planned,date);
  saved=reconcileSequential(saved,planned,date);
  return reconcilePolitics(saved,planned,date)
@@ -269,6 +313,12 @@ export function tasksFor(store,date){
 export function materialize(store,date){
  const c=cfg(store),planned=generate(date,c,sequentialState(store,date,c));
  if(!store.get('day',date)){for(const t of planned)store.put('task',t.id,t);store.put('day',date,{id:date});return}
+ if(isDecemberSprintDate(date)){
+  const saved=store.all('task').filter(t=>t.date===date),wanted=reconcileDecemberSprint(saved,planned,date),wantedIds=new Set(wanted.map(t=>t.id));
+  for(const old of saved)if(!old.done&&!wantedIds.has(old.id))store.del('task',old.id);
+  for(const p of wanted)if(!store.get('task',p.id))store.put('task',p.id,p);
+  return
+ }
  if(isNovemberPlanDate(date)){
   const saved=store.all('task').filter(t=>t.date===date),wanted=reconcileNovember(saved,planned,date),wantedIds=new Set(wanted.map(t=>t.id));
   for(const old of saved)if(!old.done&&!wantedIds.has(old.id))store.del('task',old.id);
