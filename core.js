@@ -182,26 +182,30 @@ const DEC_SPRINT_START='2026-12-02';
 const DEC_SPRINT_END='2026-12-12';
 function isDecemberSprintDate(date){return date>=DEC_SPRINT_START&&date<=DEC_SPRINT_END}
 function generateDecemberSprint(date){
- const out=[];
+ const out=[],day=daysBetween(date,DEC_SPRINT_START),first=day%2===0;
  const add=(id,subject,title,detail,dur,flowOrder,flowPeriod,pri='normal')=>out.push({
   id:date+'-dec-'+id,date,subject,title,detail,dur,done:false,pri,
   flow:{order:flowOrder,period:flowPeriod}
  });
  add('pol-big-am','pol','政治大题 20min','开始学习之前先背政治大题',20,1,'早上','high');
- add('west-crazy','west','全西综 · 狂背 / 个别章节','上午集中完成，全西综为主，个别章节强化',180,2,'早上','high');
- add('eng-words','eng','英语单词 15min','中午单词任务',15,3,'中午');
- add('pol-big-noon','pol','政治大题 20min','中午第二轮政治大题',20,4,'中午');
- add('nap','misc','午睡 20min','按计划休息 20 分钟',20,5,'中午');
- add('eng-essay-mem','eng','背英语作文 20min','英语作文背诵',20,6,'中午');
- add('pol-choice-mem','pol','政治选择题背诵 20min','政治选择题知识点背诵',20,7,'中午');
- add('west-paper','west','做西综卷子 2h + 改','先完成 2h 卷子，再按计划改题',120,8,'中午','high');
- add('eng-practice','eng','英语阅读 / 完形 / 新题型 + 订正','练习 30min，订正 30min',60,9,'中午','high');
+ add('west-paper','west','做西综卷子 2h + 改','早上先完成西综卷子 2h，并按计划改题',120,2,'早上','high');
+ add('west-crazy-am','west','剩余时间 · 西综狂背','早上做完卷子后，剩余时间用于狂背部分；不设固定时长',0,3,'早上','high');
+
+ add('eng-words','eng','英语单词 15min','中午单词任务',15,4,'中午');
+ add('pol-big-noon','pol','政治大题 20min','中午第二轮政治大题',20,5,'中午');
+ add('nap','misc','午睡 20min','按计划休息 20 分钟',20,6,'中午');
+ if(first)add('eng-essay-mem','eng','背英语作文 20min','与政治选择题背诵交替；12/2 从英语作文开始',20,7,'中午');
+ else add('pol-choice-mem','pol','政治选择题背诵 20min','与英语作文背诵交替；当天为政治选择题背诵',20,7,'中午');
+ add('west-crazy-noon','west','继续全西综 · 狂背 / 个别章节 3h','中午继续全西综，重点狂背与个别章节强化',180,8,'中午','high');
+ if(first)add('eng-reading','eng','英语阅读 30min + 订正 30min','与完形/新题型交替；12/2 从阅读开始',60,9,'中午','high');
+ else add('eng-cloze-new','eng','英语完形 / 新题型 30min + 订正 30min','与阅读交替；当天完成完形或新题型并订正',60,9,'中午','high');
  add('pol-class','pol','政治课 30min','12/2–12/12 每日政治课',30,10,'中午');
+
  add('pol-big-evening','pol','政治大题 20min','晚饭回来后第三轮政治大题',20,11,'晚饭后','high');
- add('eng-writing','eng','写大小作文 + 改正 1h','完成大作文、小作文写作并改正',60,12,'晚饭后','high');
- add('pol-choice','pol','政治选择题','未指定固定时长，按当天进度完成',0,13,'晚饭后');
- add('west-correct','west','西综卷子订正 1h','晚上集中订正当天西综卷子',60,14,'晚饭后','high');
- add('west-errors','west','西综错题 30min','回去后整理西综错题',30,15,'回去');
+ if(first)add('eng-writing','eng','写大小作文 + 改正 1h','与政治选择题订正交替；12/2 从大小作文开始',60,12,'晚饭后','high');
+ else add('pol-choice-correct','pol','政治选择题订正 1h','与大小作文写作改正交替；当天为政治选择题订正',60,12,'晚饭后','high');
+ add('west-correct','west','西综卷子订正 1h','晚上集中订正当天西综卷子',60,13,'晚饭后','high');
+ add('west-errors','west','西综错题 30min','回去后整理西综错题',30,14,'回去');
  return out
 }
 export function generate(date,c,seq=null){const out=[];if(!validDate(date)||date<c.start)return out;if(isDecemberSprintDate(date))return generateDecemberSprint(date);if(isNovemberPlanDate(date))return generateNovember(date,c,seq);const n=Math.max(0,daysBetween(date,c.start));
