@@ -179,10 +179,17 @@ function generateNovember(date,c,seq){
 }
 
 const DEC_SPRINT_START='2026-12-02';
-const DEC_SPRINT_END='2026-12-12';
-function isDecemberSprintDate(date){return date>=DEC_SPRINT_START&&date<=DEC_SPRINT_END}
+const DEC_SPRINT_FIRST_END='2026-12-12';
+const DEC_SPRINT_SECOND_START='2026-12-14';
+const DEC_SPRINT_END='2026-12-19';
+function decemberSprintIndex(date){
+ if(date>=DEC_SPRINT_START&&date<=DEC_SPRINT_FIRST_END)return daysBetween(date,DEC_SPRINT_START);
+ if(date>=DEC_SPRINT_SECOND_START&&date<=DEC_SPRINT_END)return 11+daysBetween(date,DEC_SPRINT_SECOND_START);
+ return -1
+}
+function isDecemberSprintDate(date){return decemberSprintIndex(date)>=0}
 function generateDecemberSprint(date){
- const out=[],day=daysBetween(date,DEC_SPRINT_START),first=day%2===0;
+ const out=[],day=decemberSprintIndex(date),first=day%2===0;
  const add=(id,subject,title,detail,dur,flowOrder,flowPeriod,pri='normal')=>out.push({
   id:date+'-dec-'+id,date,subject,title,detail,dur,done:false,pri,
   flow:{order:flowOrder,period:flowPeriod}
@@ -199,7 +206,7 @@ function generateDecemberSprint(date){
  add('west-crazy-noon','west','继续全西综 · 狂背 / 个别章节 3h','中午继续全西综，重点狂背与个别章节强化',180,8,'中下午','high');
  if(first)add('eng-reading','eng','英语阅读 30min + 订正 30min','与完形/新题型交替；12/2 从阅读开始',60,9,'中下午','high');
  else add('eng-cloze-new','eng','英语完形 / 新题型 30min + 订正 30min','与阅读交替；当天完成完形或新题型并订正',60,9,'中下午','high');
- add('pol-class','pol','政治课 30min','12/2–12/12 每日政治课',30,10,'中下午');
+ add('pol-class','pol','政治课 30min','12/2–12/12、12/14–12/19 每日政治课',30,10,'中下午');
 
  add('pol-big-evening','pol','政治大题 20min','晚饭回来后第三轮政治大题',20,11,'晚饭后','high');
  if(first)add('eng-writing','eng','写大小作文 + 改正 1h','与政治选择题订正交替；12/2 从大小作文开始',60,12,'晚饭后','high');
